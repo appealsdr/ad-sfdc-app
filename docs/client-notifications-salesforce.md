@@ -14,9 +14,21 @@ The new versions gate Case-linked client sends on urgency at creation or promoti
 
 ## Combined email
 
-The Apex trigger detects the Case status transition and queries the applicable sections in bulk. Apex lets the service compose one message per Case, inspect individual email results, and stamp only successful sends while handling a bulk update. Previously notified outstanding files can still be listed with their original timestamps. The combined email now uses the logo, pulse image, colors, button, and footer pattern from the existing client templates, with a plain-text alternative.
+The Apex trigger detects the Case status transition and queries the applicable sections in bulk. Apex lets the service compose one message per Case, inspect individual email results, and stamp only successful sends while handling a bulk update. Previously notified files are omitted. The combined email now uses the logo, pulse image, colors, button, and footer pattern from the existing client templates, with a plain-text alternative.
 
 The sandbox Case describe found no onboarding date field. The onboarding section requires `Onboarding_Info_Provided__c = false` and at least one valid `fieldapiname` entry in the `Case_Onboarding__c` JSON array, matching the app's `parseOnboardingConfig` check. The combined email builds its client-app button from the configured `Appeals_Dr_Setting__c.App_Url__c` and the app's `/issues/{caseId}` route. This route resolves the Store from the Case, so the link also works for Cases whose Store lacks `appealsdoctor_vuid__c`. When the app base URL is absent or invalid, the send is skipped and logged. Sender selection prefers `Appeals Doctor` and supports the existing sandbox org-wide display name `Appeals Dr Team`.
+
+## Daily Store digest
+
+`StoreClientDailyDigest` is scheduled in the partial sandbox at **6:00 PM America/New_York** (`0 0 18 * * ?`). The schedule follows Eastern daylight saving time. The Store is the starting point: set `Store__c.Client_Daily_Digest_Enabled__c = true` and populate `Store__c.Contact__c` with a Contact whose email is valid. The default is off, and no sandbox Stores are currently enabled. A successful send stamps `Store__c.Last_Client_Digest_At__c`; same-day runs do not resend. A failed send leaves the timestamp blank.
+
+Each Store gets at most one Pulse-style email on a day with client-visible activity since the previous 6 PM Eastern boundary. The top summary counts changed and resolved Cases. Each changed Case card shows its current status, the day's status changes, public team and client messages, public progress comments, newly requested files, and files with a client response timestamp, with a link to `/issues/{caseId}`. A compact list shows the statuses of other open Cases. Internal messages and comments are excluded. If nothing client-visible changed, no email is sent. The Store Contact is the recipient; the current configured app URL supplies links.
+
+This is a daily summary, not an audit export. The first send looks back to the previous 6 PM. Individual messages are shortened to 350 characters in the email; the Case link opens the full discussion. Non-status field edits do not currently appear as individual activity items.
+
+## Technician shortcuts
+
+`Case.ASIN_Amazon_Link__c` and `Case.Order_Seller_Central_Link__c` are read-only Text formulas on the Case layouts beside their source values. They open Amazon `/dp/{ASIN}` and Seller Central `/orders-v3/order/{Order ID}` respectively. US is the fallback when `Marketplace__c` is blank. A single supported marketplace (US, CA, MX, UK, DE, FR, IT, AU) selects that country; mixed or unsupported marketplace values leave the link blank. The formulas also suppress malformed ASIN lengths and Order ID shapes. The `Client_Notification_Fields` permission set grants read access to the links and edit/read access to the Store digest controls.
 
 ## Release and verification
 

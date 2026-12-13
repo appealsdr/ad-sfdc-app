@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Order_Seller_Central_Link__c</fullName>
+    <description>Opens the Case Order ID in Seller Central for a single marketplace. Blank for invalid order IDs or ambiguous marketplaces.</description>
+    <formula>IF(
+    OR(
+        LEN(TRIM(Order_ID__c)) != 19,
+        MID(TRIM(Order_ID__c), 4, 1) != "-",
+        MID(TRIM(Order_ID__c), 12, 1) != "-",
+        CONTAINS(TRIM(Order_ID__c), "/"),
+        CONTAINS(TRIM(Order_ID__c), "?"),
+        CONTAINS(TRIM(Order_ID__c), "#"),
+        AND(NOT(ISBLANK(Marketplace__c)),
+            NOT(CONTAINS(";US;CA;MX;UK;DE;FR;IT;AU;", ";" &amp; UPPER(TRIM(Marketplace__c)) &amp; ";")))
+    ),
+    "",
+    HYPERLINK(
+        CASE(UPPER(TRIM(Marketplace__c)),
+            "CA", "https://sellercentral.amazon.ca/orders-v3/order/",
+            "MX", "https://sellercentral.amazon.com.mx/orders-v3/order/",
+            "UK", "https://sellercentral.amazon.co.uk/orders-v3/order/",
+            "DE", "https://sellercentral.amazon.de/orders-v3/order/",
+            "FR", "https://sellercentral.amazon.fr/orders-v3/order/",
+            "IT", "https://sellercentral.amazon.it/orders-v3/order/",
+            "AU", "https://sellercentral.amazon.com.au/orders-v3/order/",
+            "https://sellercentral.amazon.com/orders-v3/order/"
+        ) &amp; TRIM(Order_ID__c),
+        "Open Seller Central order", "_blank"
+    )
+)</formula>
+    <formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+    <label>Seller Central Order</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Text</type>
+</CustomField>

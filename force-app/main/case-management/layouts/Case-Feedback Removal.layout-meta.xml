@@ -36,6 +36,10 @@
                 <field>ASIN__c</field>
             </layoutItems>
             <layoutItems>
+                <behavior>Readonly</behavior>
+                <field>ASIN_Amazon_Link__c</field>
+            </layoutItems>
+            <layoutItems>
                 <behavior>Edit</behavior>
                 <field>Payment_Status__c</field>
             </layoutItems>
@@ -125,6 +129,10 @@
             <layoutItems>
                 <behavior>Edit</behavior>
                 <field>Order_ID__c</field>
+            </layoutItems>
+            <layoutItems>
+                <behavior>Readonly</behavior>
+                <field>Order_Seller_Central_Link__c</field>
             </layoutItems>
             <layoutItems>
                 <behavior>Edit</behavior>

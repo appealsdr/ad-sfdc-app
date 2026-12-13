@@ -33,6 +33,10 @@
                 <field>ASIN__c</field>
             </layoutItems>
             <layoutItems>
+                <behavior>Readonly</behavior>
+                <field>ASIN_Amazon_Link__c</field>
+            </layoutItems>
+            <layoutItems>
                 <behavior>Edit</behavior>
                 <field>End_Date__c</field>
             </layoutItems>
