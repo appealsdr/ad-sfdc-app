@@ -157,6 +157,7 @@ public without sharing class CaseClientNotification {
         private List<Id> unnotifiedFileIds = new List<Id>();
         @TestVisible
         private List<String> sections = new List<String>();
+        @TestVisible
         private List<String> htmlSections = new List<String>();
 
         @TestVisible
@@ -169,12 +170,14 @@ public without sharing class CaseClientNotification {
                 List<String> htmlFields = new List<String>();
                 for (String label : onboardingFields) {
                     lines.add('- ' + label);
-                    htmlFields.add('<tr><td style="padding:7px 0;border-bottom:1px solid #E4E7EC;">' +
+                    htmlFields.add('<tr><td bgcolor="#FFFFFF" style="padding:10px 13px;' +
+                        'border-bottom:5px solid #FFF4E4;font-weight:bold;color:#102542;">' +
                         html(label) + '</td></tr>');
                 }
                 sections.add(String.join(lines, '\n'));
-                htmlSections.add(section('Provide onboarding information',
-                    '<p style="margin:0 0 8px;">Please complete these fields for your case:</p>' +
+                htmlSections.add(section('Provide onboarding information', 'email_grouped_field',
+                    '#FFF4E4', '#F7D6A6',
+                    '<p style="margin:0 0 10px;">Please complete these fields for your case:</p>' +
                     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' +
                     String.join(htmlFields, '') + '</table>'));
             }
@@ -182,9 +185,10 @@ public without sharing class CaseClientNotification {
                 latest.Client_Notified_At__c == null && !String.isBlank(latest.Message_Body__c)) {
                 messageId = latest.Id;
                 sections.add('Latest message\n' + latest.Message_Body__c.stripHtmlTags());
-                htmlSections.add(section('Latest message',
-                    '<div style="border-left:3px solid #FF9900;padding-left:16px;">' +
-                    html(latest.Message_Body__c.stripHtmlTags()) + '</div>'));
+                htmlSections.add(section('Latest message', 'email_grouped_message',
+                    '#F0F5FA', '#CEDBE8',
+                    '<div style="border-left:3px solid #FF9900;padding:3px 0 3px 14px;' +
+                    'color:#26303D;">' + html(latest.Message_Body__c.stripHtmlTags()) + '</div>'));
             }
             if (files != null && !files.isEmpty()) {
                 List<String> lines = new List<String>{ 'Required files' };
@@ -198,7 +202,10 @@ public without sharing class CaseClientNotification {
                         line += ' — ' + file.Short_Description__c.stripHtmlTags();
                     }
                     lines.add(line);
-                    htmlFiles.add('<tr><td style="padding:12px 0;border-bottom:1px solid #E4E7EC;">' +
+                    htmlFiles.add('<tr><td width="28" valign="top" style="padding:13px 0;' +
+                        'border-bottom:1px solid #E4E7EC;"><img src="' + iconAsset('email_grouped_file') +
+                        '" width="18" height="18" alt="" style="display:block;border:0;"></td>' +
+                        '<td style="padding:11px 0;border-bottom:1px solid #E4E7EC;">' +
                         '<strong style="color:#102542;">' + html(file.Name) + '</strong>' +
                         (file.Urgent__c ? ' <strong style="color:#A64B00;">Urgent</strong>' : '') +
                         (String.isBlank(file.Short_Description__c) ? '' :
@@ -209,7 +216,9 @@ public without sharing class CaseClientNotification {
                 }
                 if (!htmlFiles.isEmpty()) {
                     sections.add(String.join(lines, '\n'));
-                    htmlSections.add(section('Required files',
+                    htmlSections.add(section('Required files', 'email_grouped_files',
+                        '#F4F6F9', '#DCE3EC',
+                        '<p style="margin:0 0 8px;">Please upload these files:</p>' +
                         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' +
                         String.join(htmlFiles, '') + '</table>'));
                 }
@@ -269,9 +278,20 @@ public without sharing class CaseClientNotification {
         }
     }
 
-    private static String section(String title, String body) {
-        return '<h3 style="margin:22px 0 8px;font-size:17px;line-height:24px;color:#102542;">' +
-            html(title) + '</h3>' + body;
+    private static String section(String title, String iconName, String background,
+        String border, String body) {
+        return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" ' +
+            'bgcolor="' + background + '" style="margin:20px 0;border:1px solid ' + border +
+            ';background-color:' + background + ';border-radius:8px;">' +
+            '<tr><td style="padding:18px 20px 20px;font-family:Arial,Helvetica,sans-serif;' +
+            'font-size:15px;line-height:23px;color:#26303D;">' +
+            '<table role="presentation" cellpadding="0" cellspacing="0" border="0" ' +
+            'style="margin:0 0 13px;"><tr><td width="36" valign="middle">' +
+            '<img src="' + iconAsset(iconName) + '" width="25" height="25" alt="" ' +
+            'style="display:block;border:0;"></td><td valign="middle" ' +
+            'style="font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:24px;' +
+            'font-weight:bold;color:#102542;">' + html(title) + '</td></tr></table>' + body +
+            '</td></tr></table>';
     }
 
     private static String html(String value) {
@@ -280,6 +300,12 @@ public without sharing class CaseClientNotification {
 
     private static String asset(String name) {
         return ASSETS + name + ASSET_ORG;
+    }
+
+    @TestVisible
+    private static String iconAsset(String name) {
+        String domain = URL.getOrgDomainUrl().getHost().replace('.my.salesforce.com', '.file.force.com');
+        return 'https://' + domain + '/file-asset-public/' + name + '?oid=' + UserInfo.getOrganizationId();
     }
 
     private static String social(String name, String url, String label) {

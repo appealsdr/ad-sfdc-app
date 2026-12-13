@@ -83,6 +83,12 @@ private class CaseClientNotificationTest {
         String richBody = email.getHtmlBody();
         System.assert(richBody.contains('email_pulse'));
         System.assert(richBody.contains('email_logo_white'));
+        System.assert(richBody.contains('email_grouped_field'));
+        System.assert(richBody.contains('email_grouped_files'));
+        System.assert(richBody.contains('email_grouped_file'));
+        System.assert(richBody.contains('#FFF4E4'));
+        System.assert(richBody.contains('#F4F6F9'));
+        System.assert(richBody.contains('file-asset-public/email_grouped_field?oid=' + UserInfo.getOrganizationId()));
         System.assert(richBody.contains('href="https://app.example.com/issues/' + record.Id + '"'));
         System.assert(richBody.contains('Invoice'));
         System.assert(!richBody.contains('Receipt'));
@@ -156,6 +162,7 @@ private class CaseClientNotificationTest {
         System.assert(notice.sections[0].contains('Subject'));
         System.assertEquals(messageId, notice.messageId);
         System.assertEquals('Latest message\nPlease confirm.', notice.sections[1]);
+        System.assert(notice.htmlSections[1].contains('email_grouped_message'));
 
         latest.Client_Notified_At__c = System.now();
         System.assertEquals(null, new CaseClientNotification.Notice(record, latest, null).messageId);
