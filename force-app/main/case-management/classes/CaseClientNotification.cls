@@ -30,6 +30,7 @@ public without sharing class CaseClientNotification {
             SELECT Id, Case__c, Name, Short_Description__c, Urgent__c, Client_Notified_At__c
             FROM Required_File__c
             WHERE Case__c IN :caseIds AND File_Uploaded__c = false AND Last_Version__c = null
+                AND Client_Notified_At__c = null
             ORDER BY Case__c, Name, Id
         ]) {
             if (!filesByCase.containsKey(file.Case__c)) {
@@ -108,26 +109,43 @@ public without sharing class CaseClientNotification {
 
     @TestVisible
     private static Boolean needsOnboarding(Case record) {
+        return !onboardingFieldLabels(record).isEmpty();
+    }
+
+    @TestVisible
+    private static List<String> onboardingFieldLabels(Case record) {
+        List<String> labels = new List<String>();
         if (record.Onboarding_Info_Provided__c || String.isBlank(record.Case_Onboarding__c)) {
-            return false;
+            return labels;
         }
         try {
             Object config = JSON.deserializeUntyped(record.Case_Onboarding__c);
             if (!(config instanceof List<Object>)) {
-                return false;
+                return labels;
             }
+            Map<String, Schema.SObjectField> caseFields = Case.SObjectType.getDescribe().fields.getMap();
+            Set<String> seen = new Set<String>();
             for (Object entry : (List<Object>) config) {
                 if (entry instanceof Map<String, Object>) {
-                    Object apiName = ((Map<String, Object>) entry).get('fieldapiname');
+                    Map<String, Object> item = (Map<String, Object>) entry;
+                    Object apiName = item.get('fieldapiname');
                     if (apiName instanceof String &&
                         Pattern.matches('^[A-Za-z][A-Za-z0-9_]*$', ((String) apiName).trim())) {
-                        return true;
+                        String fieldName = ((String) apiName).trim();
+                        if (!caseFields.containsKey(fieldName) || seen.contains(fieldName)) {
+                            continue;
+                        }
+                        seen.add(fieldName);
+                        Object configuredLabel = item.get('fieldlabel');
+                        String label = configuredLabel instanceof String ? ((String) configuredLabel).trim() : '';
+                        labels.add(String.isBlank(label)
+                            ? caseFields.get(fieldName).getDescribe().getLabel() : label);
                     }
                 }
             }
-            return false;
+            return labels;
         } catch (JSONException ex) {
-            return false;
+            return labels;
         }
     }
 
@@ -144,10 +162,21 @@ public without sharing class CaseClientNotification {
         @TestVisible
         private Notice(Case record, Case_Message__c latest, List<Required_File__c> files) {
             caseId = record.Id;
-            if (needsOnboarding(record)) {
-                sections.add('Provide onboarding information\nPlease complete the onboarding information for your case.');
+            List<String> onboardingFields = onboardingFieldLabels(record);
+            if (!onboardingFields.isEmpty()) {
+                List<String> lines = new List<String>{ 'Provide onboarding information',
+                    'Please complete these fields for your case:' };
+                List<String> htmlFields = new List<String>();
+                for (String label : onboardingFields) {
+                    lines.add('- ' + label);
+                    htmlFields.add('<tr><td style="padding:7px 0;border-bottom:1px solid #E4E7EC;">' +
+                        html(label) + '</td></tr>');
+                }
+                sections.add(String.join(lines, '\n'));
                 htmlSections.add(section('Provide onboarding information',
-                    '<p style="margin:0;">Please complete the onboarding information for your case.</p>'));
+                    '<p style="margin:0 0 8px;">Please complete these fields for your case:</p>' +
+                    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' +
+                    String.join(htmlFields, '') + '</table>'));
             }
             if (latest != null && 'Internal'.equalsIgnoreCase(latest.Sender_Type__c) &&
                 latest.Client_Notified_At__c == null && !String.isBlank(latest.Message_Body__c)) {
@@ -161,6 +190,9 @@ public without sharing class CaseClientNotification {
                 List<String> lines = new List<String>{ 'Required files' };
                 List<String> htmlFiles = new List<String>();
                 for (Required_File__c file : files) {
+                    if (file.Client_Notified_At__c != null) {
+                        continue;
+                    }
                     String line = '- ' + file.Name + (file.Urgent__c ? ' (Urgent)' : '');
                     if (!String.isBlank(file.Short_Description__c)) {
                         line += ' — ' + file.Short_Description__c.stripHtmlTags();
@@ -173,14 +205,14 @@ public without sharing class CaseClientNotification {
                             '<br><span style="color:#667085;">' +
                             html(file.Short_Description__c.stripHtmlTags()) + '</span>') +
                         '</td></tr>');
-                    if (file.Client_Notified_At__c == null) {
-                        unnotifiedFileIds.add(file.Id);
-                    }
+                    unnotifiedFileIds.add(file.Id);
                 }
-                sections.add(String.join(lines, '\n'));
-                htmlSections.add(section('Required files',
-                    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' +
-                    String.join(htmlFiles, '') + '</table>'));
+                if (!htmlFiles.isEmpty()) {
+                    sections.add(String.join(lines, '\n'));
+                    htmlSections.add(section('Required files',
+                        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' +
+                        String.join(htmlFiles, '') + '</table>'));
+                }
             }
         }
 

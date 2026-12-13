@@ -73,18 +73,19 @@ private class CaseClientNotificationTest {
         System.assertEquals(contact.Id, email.getTargetObjectId());
         String body = email.getPlainTextBody();
         for (String expected : new List<String>{
-            'Provide onboarding information',
-            'Required files', 'Invoice', 'Latest invoice', 'Receipt (Urgent)', 'Open your case:'
+            'Provide onboarding information', '- Subject',
+            'Required files', 'Invoice', 'Latest invoice', 'Open your case:'
         }) {
             System.assert(body.contains(expected), expected);
         }
+        System.assert(!body.contains('Receipt'), 'Previously notified files must be excluded.');
         System.assert(body.contains('https://app.example.com/issues/' + record.Id));
         String richBody = email.getHtmlBody();
         System.assert(richBody.contains('email_pulse'));
         System.assert(richBody.contains('email_logo_white'));
         System.assert(richBody.contains('href="https://app.example.com/issues/' + record.Id + '"'));
         System.assert(richBody.contains('Invoice'));
-        System.assert(richBody.contains('Receipt'));
+        System.assert(!richBody.contains('Receipt'));
         System.assert(!richBody.contains('///issues/'));
         Datetime sentAt = [SELECT Last_Client_Notification__c FROM Case WHERE Id = :record.Id].Last_Client_Notification__c;
         System.assertNotEquals(null, sentAt);
@@ -152,11 +153,20 @@ private class CaseClientNotificationTest {
             record, latest, new List<Required_File__c>{ file }
         );
         System.assertEquals(3, notice.sections.size());
+        System.assert(notice.sections[0].contains('Subject'));
         System.assertEquals(messageId, notice.messageId);
         System.assertEquals('Latest message\nPlease confirm.', notice.sections[1]);
 
         latest.Client_Notified_At__c = System.now();
         System.assertEquals(null, new CaseClientNotification.Notice(record, latest, null).messageId);
+        Required_File__c alreadySent = new Required_File__c(Name = 'Previously sent', Client_Notified_At__c = System.now());
+        System.assertEquals(1, new CaseClientNotification.Notice(
+            record, latest, new List<Required_File__c>{ alreadySent }
+        ).sections.size(), 'Already sent files must not create a Required files section.');
+        System.assertEquals(new List<String>{ 'ASIN', 'Subject' }, CaseClientNotification.onboardingFieldLabels(
+            new Case(Case_Onboarding__c = '[{"fieldapiname":"ASIN__c","fieldlabel":"ASIN"},' +
+                '{"fieldapiname":"Subject","fieldlabel":""},{"fieldapiname":"ASIN__c"}]')
+        ));
         latest.Client_Notified_At__c = null;
         latest.Sender_Type__c = 'External';
         System.assertEquals(null, new CaseClientNotification.Notice(record, latest, null).messageId);
