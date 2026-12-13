@@ -68,7 +68,7 @@ public without sharing class StoreClientDailyDigest implements Database.Batchabl
             add(activity, change.CaseId, 'Status changed to ' + String.valueOf(change.NewValue));
         }
         for (Case_Message__c message : [
-            SELECT Case__c, Message_Body__c FROM Case_Message__c
+            SELECT Case__c, Sender_Type__c, Message_Body__c FROM Case_Message__c
             WHERE Case__c IN :casesById.keySet() AND Sender_Type__c IN ('Internal', 'External')
                 AND Internal_Only__c = false AND CreatedDate >= :since AND CreatedDate <= :now
             ORDER BY CreatedDate ASC
