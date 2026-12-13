@@ -1,5 +1,12 @@
 @IsTest
 private class CaseClientNotificationTest {
+    @TestSetup
+    static void configureAppUrl() {
+        insert new Appeals_Dr_Setting__c(
+            SetupOwnerId = UserInfo.getOrganizationId(),
+            App_Url__c = 'https://app.example.com/'
+        );
+    }
     private class RecordingSender extends CaseClientNotification.EmailSender {
         private List<Messaging.SingleEmailMessage> sent = new List<Messaging.SingleEmailMessage>();
         private Boolean accepts = true;
@@ -71,6 +78,14 @@ private class CaseClientNotificationTest {
         }) {
             System.assert(body.contains(expected), expected);
         }
+        System.assert(body.contains('https://app.example.com/issues/' + record.Id));
+        String richBody = email.getHtmlBody();
+        System.assert(richBody.contains('email_pulse'));
+        System.assert(richBody.contains('email_logo_white'));
+        System.assert(richBody.contains('href="https://app.example.com/issues/' + record.Id + '"'));
+        System.assert(richBody.contains('Invoice'));
+        System.assert(richBody.contains('Receipt'));
+        System.assert(!richBody.contains('///issues/'));
         Datetime sentAt = [SELECT Last_Client_Notification__c FROM Case WHERE Id = :record.Id].Last_Client_Notification__c;
         System.assertNotEquals(null, sentAt);
         Map<Id, Required_File__c> files = new Map<Id, Required_File__c>([

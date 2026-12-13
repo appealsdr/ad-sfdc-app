@@ -14,9 +14,9 @@ The new versions gate Case-linked client sends on urgency at creation or promoti
 
 ## Combined email
 
-The Apex trigger detects the Case status transition and queries the applicable sections in bulk. Apex lets the service compose one message per Case, inspect individual email results, and stamp only successful sends while handling a bulk update. Previously notified outstanding files can still be listed with their original timestamps.
+The Apex trigger detects the Case status transition and queries the applicable sections in bulk. Apex lets the service compose one message per Case, inspect individual email results, and stamp only successful sends while handling a bulk update. Previously notified outstanding files can still be listed with their original timestamps. The combined email now uses the logo, pulse image, colors, button, and footer pattern from the existing client templates, with a plain-text alternative.
 
-The sandbox Case describe found no onboarding date field. The onboarding section requires `Onboarding_Info_Provided__c = false` and at least one valid `fieldapiname` entry in the `Case_Onboarding__c` JSON array, matching the app's `parseOnboardingConfig` check. The combined email uses `Case.Case_Link__c`, which also supplies the existing client templates. Sender selection prefers `Appeals Doctor` and supports the existing sandbox org-wide display name `Appeals Dr Team`.
+The sandbox Case describe found no onboarding date field. The onboarding section requires `Onboarding_Info_Provided__c = false` and at least one valid `fieldapiname` entry in the `Case_Onboarding__c` JSON array, matching the app's `parseOnboardingConfig` check. The combined email builds its client-app button from the configured `Appeals_Dr_Setting__c.App_Url__c` and the app's `/issues/{caseId}` route. This route resolves the Store from the Case, so the link also works for Cases whose Store lacks `appealsdoctor_vuid__c`. When the app base URL is absent or invalid, the send is skipped and logged. Sender selection prefers `Appeals Doctor` and supports the existing sandbox org-wide display name `Appeals Dr Team`.
 
 ## Release and verification
 
