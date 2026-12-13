@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Client_Daily_Digest_Enabled__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Enable a daily client case digest for this Store Contact when there is client-visible activity.</description>
+    <label>Client Daily Digest Enabled</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Checkbox</type>
+</CustomField>

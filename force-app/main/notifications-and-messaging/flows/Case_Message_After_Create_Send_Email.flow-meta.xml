@@ -182,7 +182,7 @@
             <label>Owner Email Exists</label>
         </rules>
     </decisions>
-    <description>Sends email notifications when a Case Message is created. External messages notify the case owner. Internal messages notify the case contact.</description>
+    <description>Notifies the case owner when a client creates a Case Message. Client-facing email is handled by Client Notification - Case Message.</description>
     <environments>Default</environments>
     <interviewLabel>Case Message After Create Send Email {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Case Message After Create Send Email</label>
@@ -259,6 +259,13 @@
             <operator>IsNull</operator>
             <value>
                 <booleanValue>false</booleanValue>
+            </value>
+        </filters>
+        <filters>
+            <field>Sender_Type__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>External</stringValue>
             </value>
         </filters>
         <object>Case_Message__c</object>
