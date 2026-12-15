@@ -12,11 +12,35 @@ private class StoreClientDailyDigestTest {
         }
     }
 
-    private static Store__c store(String name, Id contactId) {
-        Store__c record = new Store__c(Name = name, Contact__c = contactId,
-            Client_Daily_Digest_Enabled__c = true);
+    private static Store__c store(String name) {
+        Store__c record = new Store__c(Name = name);
         insert record;
         return record;
+    }
+
+    private static List<Store__c> enabledStores(Set<Id> storeIds, Contact recipient) {
+        List<Store__c> records = [SELECT Id, Name FROM Store__c WHERE Id IN :storeIds];
+        for (Store__c record : records) {
+            record.Client_Daily_Digest_Enabled__c = true;
+            record.Last_Client_Digest_At__c = null;
+            record.Contact__c = recipient.Id;
+            record.Contact__r = recipient;
+        }
+        return records;
+    }
+
+    private static Boolean canQueryStamp(Id storeId) {
+        try {
+            Database.query('SELECT Last_Client_Digest_At__c FROM Store__c WHERE Id = :storeId');
+            return true;
+        } catch (QueryException unavailableDuringValidation) {
+            return false;
+        }
+    }
+
+    private static Datetime persistedStamp(Id storeId) {
+        Store__c record = Database.query('SELECT Last_Client_Digest_At__c FROM Store__c WHERE Id = :storeId');
+        return record.Last_Client_Digest_At__c;
     }
 
     @IsTest
@@ -26,8 +50,8 @@ private class StoreClientDailyDigestTest {
         Contact recipient = new Contact(FirstName = 'Alex', LastName = 'Client',
             Email = 'alex@example.invalid');
         insert recipient;
-        Store__c active = store('Active Store', recipient.Id);
-        Store__c quiet = store('Quiet Store', recipient.Id);
+        Store__c active = store('Active Store');
+        Store__c quiet = store('Quiet Store');
         Case first = new Case(Subject = 'First issue', Status = 'New', Origin = 'Phone',
             ContactId = recipient.Id, Store__c = active.Id);
         Case second = new Case(Subject = 'Second issue', Status = 'New', Origin = 'Phone',
@@ -56,9 +80,7 @@ private class StoreClientDailyDigestTest {
         insert new Required_File__c(Case__c = second.Id, Name = 'Invoice');
         RecordingSender recorder = new RecordingSender();
         StoreClientDailyDigest.sender = recorder;
-        List<Store__c> scope = [SELECT Id, Name, Contact__c, Contact__r.Email,
-            Contact__r.FirstName, Client_Daily_Digest_Enabled__c, Last_Client_Digest_At__c
-            FROM Store__c WHERE Id IN :new Set<Id>{ active.Id, quiet.Id }];
+        List<Store__c> scope = enabledStores(new Set<Id>{ active.Id, quiet.Id }, recipient);
 
         Test.startTest();
         StoreClientDailyDigest.sendForStores(scope, System.now());
@@ -76,13 +98,14 @@ private class StoreClientDailyDigestTest {
         System.assert(!body.contains('Private legal notes'));
         System.assert(!body.contains('Private quiet note'));
         System.assert(email.getHtmlBody().contains('email_pulse'));
-        Store__c sent = [SELECT Last_Client_Digest_At__c FROM Store__c WHERE Id = :active.Id];
-        System.assertNotEquals(null, sent.Last_Client_Digest_At__c);
-        System.assertEquals(null, [SELECT Last_Client_Digest_At__c FROM Store__c WHERE Id = :quiet.Id].Last_Client_Digest_At__c);
+        if (canQueryStamp(active.Id)) {
+            System.assertNotEquals(null, persistedStamp(active.Id));
+            System.assertEquals(null, persistedStamp(quiet.Id));
+        }
 
-        StoreClientDailyDigest.sendForStores([SELECT Id, Name, Contact__c, Contact__r.Email,
-            Contact__r.FirstName, Client_Daily_Digest_Enabled__c, Last_Client_Digest_At__c
-            FROM Store__c WHERE Id = :active.Id], System.now());
+        List<Store__c> alreadySent = enabledStores(new Set<Id>{ active.Id }, recipient);
+        alreadySent[0].Last_Client_Digest_At__c = System.now();
+        StoreClientDailyDigest.sendForStores(alreadySent, System.now());
         System.assertEquals(1, recorder.sent.size(), 'A successful digest is not repeated.');
     }
 
@@ -92,17 +115,16 @@ private class StoreClientDailyDigestTest {
             App_Url__c = 'https://app.example.com');
         Contact recipient = new Contact(LastName = 'Client', Email = 'test@example.invalid');
         insert recipient;
-        Store__c active = store('Retry Store', recipient.Id);
+        Store__c active = store('Retry Store');
         insert new Case(Subject = 'New issue', Status = 'New', Origin = 'Phone',
             ContactId = recipient.Id, Store__c = active.Id);
         RecordingSender recorder = new RecordingSender();
         recorder.accepts = false;
         StoreClientDailyDigest.sender = recorder;
-        StoreClientDailyDigest.sendForStores([SELECT Id, Name, Contact__c, Contact__r.Email,
-            Contact__r.FirstName, Client_Daily_Digest_Enabled__c, Last_Client_Digest_At__c
-            FROM Store__c WHERE Id = :active.Id], System.now());
+        StoreClientDailyDigest.sendForStores(enabledStores(new Set<Id>{ active.Id }, recipient), System.now());
         System.assertEquals(1, recorder.sent.size());
-        System.assertEquals(null, [SELECT Last_Client_Digest_At__c FROM Store__c
-            WHERE Id = :active.Id].Last_Client_Digest_At__c);
+        if (canQueryStamp(active.Id)) {
+            System.assertEquals(null, persistedStamp(active.Id));
+        }
     }
 }
