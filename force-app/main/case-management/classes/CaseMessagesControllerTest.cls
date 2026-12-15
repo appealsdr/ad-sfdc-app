@@ -70,12 +70,12 @@ private class CaseMessagesControllerTest {
         Case testCase = [SELECT Id FROM Case LIMIT 1];
 
         Test.startTest();
-        CaseMessagesController.saveCaseMessage(testCase.Id, 'New message', null);
+        CaseMessagesController.saveCaseMessage(testCase.Id, 'New message', null, true);
         Test.stopTest();
 
         // Verify that message was saved
         List<Case_Message__c> savedMessages = [
-            SELECT Id, Message_Body__c, Case__c, Sender_Type__c, Sender_User__c
+            SELECT Id, Message_Body__c, Case__c, Sender_Type__c, Sender_User__c, Urgent__c
             FROM Case_Message__c
             WHERE Case__c = :testCase.Id
             ORDER BY CreatedDate DESC
@@ -85,6 +85,7 @@ private class CaseMessagesControllerTest {
         for(Case_Message__c msg :savedMessages) {
             if(msg.Message_Body__c == 'New message') {
                 expectedMsg = msg.Message_Body__c;
+                System.assertEquals(true, msg.Urgent__c);
                 break;
             }
         }
@@ -107,17 +108,18 @@ private class CaseMessagesControllerTest {
         ];
 
         Test.startTest();
-        CaseMessagesController.saveCaseMessage(testCase.Id, 'Reply message', original.Id);
+        CaseMessagesController.saveCaseMessage(testCase.Id, 'Reply message', original.Id, false);
         Test.stopTest();
 
         Case_Message__c reply = [
-            SELECT Id, Reply_To_Message__c
+            SELECT Id, Reply_To_Message__c, Urgent__c
             FROM Case_Message__c
             WHERE Case__c = :testCase.Id AND Reply_To_Message__c = :original.Id
             LIMIT 1
         ];
 
         System.assertEquals(original.Id, reply.Reply_To_Message__c, 'Reply should reference the original message');
+        System.assertEquals(false, reply.Urgent__c);
     }
 
     //=========================================================================

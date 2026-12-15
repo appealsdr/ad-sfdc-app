@@ -118,6 +118,13 @@
                             </lightning-datatable>
                         </div>
                     </template>
+                    <lightning-input
+                        type="checkbox"
+                        label="Urgent"
+                        checked={isUrgent}
+                        disabled={isSaving}
+                        onchange={handleUrgentChange}>
+                    </lightning-input>
                 </div>
                 <footer class="slds-modal__footer">
                     <lightning-button label="Cancel" onclick={handleCloseCreateModal}></lightning-button>

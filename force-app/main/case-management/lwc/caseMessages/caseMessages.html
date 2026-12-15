@@ -114,6 +114,13 @@
 
             <div class="composer-actions">
                 <span class="composer-hint">Enter to send · Shift+Enter for a new line</span>
+                <lightning-input
+                    type="checkbox"
+                    label="Urgent"
+                    checked={isUrgent}
+                    disabled={isSaving}
+                    onchange={handleUrgentChange}>
+                </lightning-input>
                 <lightning-button
                     label="Send"
                     variant="brand"

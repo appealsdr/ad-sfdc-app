@@ -123,7 +123,8 @@ public with sharing class RequiredFileController {
         String name,
         String acceptedFormat,
         String shortDescription,
-        String instructions
+        String instructions,
+        Boolean urgent
     ) {
         validateDefaultInput(name, acceptedFormat, shortDescription);
 
@@ -132,13 +133,14 @@ public with sharing class RequiredFileController {
         requiredFile.Accepted_Format__c = acceptedFormat;
         requiredFile.Short_Description__c = shortDescription.trim();
         requiredFile.Instructions__c = instructions;
+        requiredFile.Urgent__c = urgent == true;
 
         insert requiredFile;
         return requiredFile.Id;
     }
 
     @AuraEnabled
-    public static Id createRequiredFileFromTemplate(Id recordId, Id templateId) {
+    public static Id createRequiredFileFromTemplate(Id recordId, Id templateId, Boolean urgent) {
         if (templateId == null) {
             throw new AuraHandledException('Document Template is required.');
         }
@@ -161,6 +163,7 @@ public with sharing class RequiredFileController {
         requiredFile.Accepted_Format__c = template.Accepted_Format__c;
         requiredFile.Instructions__c = template.Instructions__c;
         requiredFile.Short_Description__c = template.Short_Description__c;
+        requiredFile.Urgent__c = urgent == true;
 
         insert requiredFile;
         return requiredFile.Id;

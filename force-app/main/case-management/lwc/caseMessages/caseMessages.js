@@ -58,6 +58,7 @@ export default class CaseMessages extends LightningElement {
     @track messages = [];
     @track searchTerm = '';
     @track newMessage = '';
+    isUrgent = false;
     @track selectedMessage = null;
     @track replyToMessage = null;
 
@@ -291,6 +292,10 @@ export default class CaseMessages extends LightningElement {
         this.newMessage = this.normalizeMessageHtml(event.detail.value);
     }
 
+    handleUrgentChange(event) {
+        this.isUrgent = event.target.checked;
+    }
+
     handleMessageClick(event) {
         const messageId = event.currentTarget.dataset.id;
         const message = this.messages.find((item) => item.id === messageId);
@@ -378,10 +383,11 @@ export default class CaseMessages extends LightningElement {
 
         this.isSaving = true;
         const replyToMessageId = this.replyToMessage?.id || null;
-        saveCaseMessage({ caseId: this.recordId, messageBody: normalizedMessage, replyToMessageId })
+        saveCaseMessage({ caseId: this.recordId, messageBody: normalizedMessage, replyToMessageId, urgent: this.isUrgent })
             .then(async () => {
                 this.showToast('Success', 'Message sent successfully!', 'success');
                 this.newMessage = '';
+                this.isUrgent = false;
                 this.replyToMessage = null;
                 this.shouldScrollToBottom = true;
                 if (this.refreshMessagesQuery) {

@@ -64,7 +64,7 @@ public without sharing class CaseMessagesController {
     // Save a new Case_Message__c record for the given Case
     //=========================================================================
     @AuraEnabled
-    public static void saveCaseMessage(String caseId, String messageBody, String replyToMessageId) {
+    public static void saveCaseMessage(String caseId, String messageBody, String replyToMessageId, Boolean urgent) {
         // Validate input
         if (String.isBlank(caseId) || String.isBlank(messageBody)) {
             throw new AuraHandledException('Case Id and Message Body are required.');
@@ -77,7 +77,8 @@ public without sharing class CaseMessagesController {
                 Message_Body__c = messageBody,
                 Sender_Type__c = 'Internal',           // Set sender type as Internal
                 Sender_User__c = UserInfo.getUserId(), // Current running user
-                Reply_To_Message__c = String.isNotBlank(replyToMessageId) ? (Id) replyToMessageId : null
+                Reply_To_Message__c = String.isNotBlank(replyToMessageId) ? (Id) replyToMessageId : null,
+                Urgent__c = urgent == true
             );
 
             insert newMsg; // Insert record

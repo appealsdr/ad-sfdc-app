@@ -364,12 +364,13 @@ private class RequiredFileControllerTest {
             'New Required File',
             'pdf',
             'Short description',
-            '<p>Instructions</p>'
+            '<p>Instructions</p>',
+            true
         );
         Test.stopTest();
 
         Required_File__c createdFile = [
-            SELECT Name, Case__c, Short_Description__c, Accepted_Format__c, Instructions__c
+            SELECT Name, Case__c, Short_Description__c, Accepted_Format__c, Instructions__c, Urgent__c
             FROM Required_File__c
             WHERE Id = :requiredFileId
         ];
@@ -377,6 +378,7 @@ private class RequiredFileControllerTest {
         System.assertEquals(testCase.Id, createdFile.Case__c);
         System.assertEquals('Short description', createdFile.Short_Description__c);
         System.assertEquals('pdf', createdFile.Accepted_Format__c);
+        System.assertEquals(true, createdFile.Urgent__c);
     }
 
     @IsTest
@@ -390,11 +392,11 @@ private class RequiredFileControllerTest {
         ];
 
         Test.startTest();
-        Id requiredFileId = RequiredFileController.createRequiredFileFromTemplate(store.Id, template.Id);
+        Id requiredFileId = RequiredFileController.createRequiredFileFromTemplate(store.Id, template.Id, true);
         Test.stopTest();
 
         Required_File__c createdFile = [
-            SELECT Name, Store__c, Document_Template__c, Short_Description__c, Accepted_Format__c
+            SELECT Name, Store__c, Document_Template__c, Short_Description__c, Accepted_Format__c, Urgent__c
             FROM Required_File__c
             WHERE Id = :requiredFileId
         ];
@@ -402,6 +404,7 @@ private class RequiredFileControllerTest {
         System.assertEquals(store.Id, createdFile.Store__c);
         System.assertEquals(template.Id, createdFile.Document_Template__c);
         System.assertEquals('Store template description', createdFile.Short_Description__c);
+        System.assertEquals(true, createdFile.Urgent__c);
     }
 
     @IsTest
@@ -411,7 +414,7 @@ private class RequiredFileControllerTest {
         Test.startTest();
         Boolean missingName = false;
         try {
-            RequiredFileController.createRequiredFileDefault(testCase.Id, '', 'pdf', 'Short', null);
+            RequiredFileController.createRequiredFileDefault(testCase.Id, '', 'pdf', 'Short', null, false);
         } catch (AuraHandledException ex) {
             missingName = true;
         }

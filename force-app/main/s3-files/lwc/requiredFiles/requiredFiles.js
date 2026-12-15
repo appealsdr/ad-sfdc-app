@@ -79,6 +79,7 @@ export default class RequiredFiles extends NavigationMixin(LightningElement) {
     defaultName = '';
     defaultShortDescription = '';
     defaultInstructions = '';
+    isUrgent = false;
     selectedAcceptedFormats = [];
     selectedTemplateId;
 
@@ -325,6 +326,10 @@ export default class RequiredFiles extends NavigationMixin(LightningElement) {
         this.defaultInstructions = event.detail.value;
     }
 
+    handleUrgentChange(event) {
+        this.isUrgent = event.target.checked;
+    }
+
     handleAcceptedFormatChange(event) {
         this.selectedAcceptedFormats = event.detail.value;
     }
@@ -441,7 +446,8 @@ export default class RequiredFiles extends NavigationMixin(LightningElement) {
                 name: this.defaultName.trim(),
                 acceptedFormat: this.selectedAcceptedFormats.join(';'),
                 shortDescription: this.defaultShortDescription.trim(),
-                instructions: this.defaultInstructions
+                instructions: this.defaultInstructions,
+                urgent: this.isUrgent
             });
             this.showToast('Success', 'Required file created.', 'success');
             this.isCreateModalOpen = false;
@@ -462,7 +468,8 @@ export default class RequiredFiles extends NavigationMixin(LightningElement) {
         try {
             await createRequiredFileFromTemplate({
                 recordId: this.recordId,
-                templateId: this.selectedTemplateId
+                templateId: this.selectedTemplateId,
+                urgent: this.isUrgent
             });
             this.showToast('Success', 'Required file created from template.', 'success');
             this.isCreateModalOpen = false;
@@ -563,6 +570,7 @@ export default class RequiredFiles extends NavigationMixin(LightningElement) {
         this.defaultName = '';
         this.defaultShortDescription = '';
         this.defaultInstructions = '';
+        this.isUrgent = false;
         this.selectedAcceptedFormats = [];
         this.selectedTemplateId = null;
     }
